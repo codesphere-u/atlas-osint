@@ -29,14 +29,17 @@ Tracks the engineering phases of the original brief. See `IMPLEMENTATION_STATUS.
 
 ## Backlog (next)
 
-- [ ] OIDC SSO and MFA; token versioning for immediate revocation
+- [x] Token versioning for immediate JWT revocation (logout, password/role change, admin revoke)
+- [x] Change notifications (SSRF-safe HMAC-SHA256 webhooks) for monitored investigations
+- [x] Fediverse `user@instance` direct-instance lookup
+- [x] arXiv publications adapter
+- [x] Public Suffix List multi-label registrable-domain detection in RDAP
+- [x] Prometheus `/metrics` endpoint
+- [ ] OIDC SSO and MFA
 - [ ] Playwright E2E suite in CI; axe accessibility checks
-- [ ] Change notifications (email/webhook) for monitored investigations
-- [ ] Reddit OAuth adapter; fediverse `user@instance` input via WebFinger
-- [ ] Additional national company registries; arXiv publications
+- [ ] Reddit OAuth adapter
+- [ ] Additional national company registries
 - [ ] STIX import and TAXII publishing
-- [ ] Public Suffix List for registrable-domain detection in RDAP
-- [ ] Prometheus metrics endpoint
 - [ ] Nonce-based CSP for the web app; Unicode fonts in PDF reports
 - [ ] Multi-tenancy and investigation sharing
 - [ ] Independent third-party penetration test

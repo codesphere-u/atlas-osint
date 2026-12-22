@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,12 +13,19 @@ from atlas_api.db import get_db
 from atlas_api.deps import SESSION_COOKIE, Principal, client_ip, get_principal
 from atlas_api.models import ApiKey, User
 from atlas_api.schemas import ApiKeyCreate, ApiKeyOut, LoginRequest, TokenResponse, UserOut
-from atlas_api.security import DUMMY_HASH, create_access_token, generate_api_key, verify_password
+from atlas_api.security import (
+    DUMMY_HASH,
+    create_access_token,
+    decode_access_token,
+    generate_api_key,
+    verify_password,
+)
 from shared.config import get_settings
 from shared.crypto import keyed_hash
 from shared.types import utcnow
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+log = logging.getLogger(__name__)
 
 MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
@@ -69,7 +78,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
         raise HTTPException(status_code=401, detail="invalid credentials")
     user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
     db.commit()
-    token, expires = create_access_token(user.id, user.role)
+    token, expires = create_access_token(user.id, user.role, token_version=user.token_version)
     settings = get_settings()
     response.set_cookie(
         SESSION_COOKIE,
@@ -85,7 +94,33 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response) -> Response:
+def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> Response:
+    auth_header = request.headers.get("authorization", "")
+    token = (
+        auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else request.cookies.get(SESSION_COOKIE)
+    )
+    if token:
+        try:
+            payload = decode_access_token(token)
+            user = db.get(User, payload["sub"])
+            if user and payload.get("tv", 1) == user.token_version:
+                user.token_version += 1
+                db.commit()
+                audit(db, actor_id=user.id, action="auth.logout", ip=client_ip(request))
+        except (jwt.PyJWTError, KeyError, ValueError):
+            log.debug("ignoring invalid or expired token on logout")
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.status_code = 204
+    return response
+
+
+@router.post("/revoke-all", status_code=204)
+def revoke_all_tokens(
+    request: Request, response: Response, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)
+) -> Response:
+    principal.user.token_version += 1
+    db.commit()
+    audit(db, actor_id=principal.id, action="auth.revoke_all", ip=client_ip(request))
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.status_code = 204
     return response

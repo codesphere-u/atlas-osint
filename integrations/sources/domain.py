@@ -27,6 +27,7 @@ from integrations.sources.base import (
     parse_datetime,
 )
 from shared.dns import DnsLookupError, resolve
+from shared.domain import registrable_domain
 from shared.types import (
     AccessMethod,
     AdapterStatus,
@@ -177,8 +178,8 @@ class RdapDomainAdapter(SourceAdapter):
 
     async def collect(self, identifier: Identifier, ctx: CollectionContext) -> list[Finding]:
         domain = _domain_of(identifier)
-        labels = domain.split(".")
-        registered = ".".join(labels[-2:]) if len(labels) > 2 and len(labels[-1]) > 2 else domain
+        registered = registrable_domain(domain)
+        labels = registered.split(".")
         base = await self._base_url(ctx, labels[-1])
         url = f"{base}domain/{quote(registered)}"
         resp = await self.fetch(ctx, url, headers={"Accept": "application/rdap+json"})

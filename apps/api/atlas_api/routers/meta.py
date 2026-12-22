@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import hmac
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from atlas_api import __version__
 from atlas_api.db import get_db
+from atlas_api.metrics import METRICS
 from atlas_api.schemas import LegalBasis
 from engine.reporting.model import METHODOLOGY
 from modules.registry import MODULES
@@ -26,6 +29,20 @@ def healthz() -> dict[str, str]:
 def readyz(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))
     return {"status": "ready"}
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics(request: Request, db: Session = Depends(get_db)) -> PlainTextResponse:
+    s = get_settings()
+    if not s.metrics_enabled:
+        raise HTTPException(status_code=404, detail="metrics disabled")
+    if s.metrics_token is not None:
+        auth = request.headers.get("authorization", "")
+        expected = s.metrics_token.get_secret_value()
+        provided = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        if not hmac.compare_digest(provided, expected):
+            raise HTTPException(status_code=401, detail="invalid metrics token")
+    return PlainTextResponse(METRICS.render(db), media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @router.get("/api/v1/meta")

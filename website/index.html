@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATLAS OSINT — Self-Hosted Open-Source Intelligence &amp; Verifiable Evidence Platform</title>
+  <meta name="description" content="Self-hosted OSINT platform with 41 lawful sources, conservative entity resolution, explainable confidence, exposure scorecards, STIX 2.1 export, JWT revocation, and Prometheus observability.">
+  <link rel="canonical" href="https://codesphere-u.github.io/atlas-osint/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=0.3.0">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.svg" alt="ATLAS OSINT logo">
+        <span>ATLAS OSINT</span>
+        <span class="badge">Apache-2.0</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#production">Production</a>
+        <a href="#deploy">Deploy</a>
+        <button id="theme-toggle" class="btn-sm" type="button">Light</button>
+        <a class="btn-cta" href="https://github.com/codesphere-u/atlas-osint">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <span class="pill">41 Lawful Sources · STIX 2.1 · TLP 2.0 · Privacy-by-Design</span>
+            <h1>Open-Source Intelligence. Connected Evidence. Verifiable Insights.</h1>
+            <p class="lead">
+              ATLAS OSINT is a self-hosted intelligence platform for lawful, authorised investigations. Query 41 public sources, correlate entities without false merges, grade external exposure, monitor change over time with HMAC webhooks, and export STIX 2.1 / TLP 2.0 reports.
+            </p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="#deploy">Deploy with Docker</a>
+              <a class="btn" href="https://github.com/codesphere-u/atlas-osint/blob/main/docs/source-coverage.md">41 Source Adapters</a>
+              <a class="btn" href="https://github.com/codesphere-u/atlas-osint/blob/main/docs/security-audit.md">Security Audit</a>
+            </div>
+          </div>
+
+          <div class="workbench" aria-label="Interactive Investigation Planner">
+            <div class="wb-head">
+              <span>ATLAS Command Palette · Identifier Planner</span>
+              <span id="planner-type" class="badge">DOMAIN</span>
+            </div>
+            <div class="wb-body">
+              <div class="presets">
+                <button class="preset active" type="button" data-preset="portal.example.co.uk">Domain (PSL)</button>
+                <button class="preset" type="button" data-preset="alice@infosec.exchange">Fediverse</button>
+                <button class="preset" type="button" data-preset="Ada Lovelace">Researcher (arXiv)</button>
+                <button class="preset" type="button" data-preset="93.184.216.34">IPv4 Exposure</button>
+              </div>
+              <div class="input-row">
+                <input id="planner-input" type="text" value="portal.example.co.uk" aria-label="Public identifier">
+              </div>
+              <div id="planner-chips" class="chips"></div>
+              <pre id="planner-output" class="code-block"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><strong>41 Sources</strong><span>DNS, RDAP, CT, GLEIF, OpenSanctions, arXiv &amp; more</span></div>
+          <div class="metric"><strong>0 False Merges</strong><span>Persistent-ID entity resolution benchmark</span></div>
+          <div class="metric"><strong>STIX 2.1 + TLP</strong><span>Validated OASIS bundles &amp; PDF/HTML/JSON/CSV</span></div>
+          <div class="metric"><strong>220+ Tests</strong><span>Unit, integration, security, SSRF &amp; web suites</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section">
+      <div class="container">
+        <h2>Built for Real Intelligence &amp; Security Teams</h2>
+        <p class="lead">Every finding stores its source, URL, timestamp, raw SHA-256 hash, explainable confidence rule breakdown, and analyst verification state.</p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-tag">01 · PROVENANCE &amp; SCORING</div>
+            <h3>Explainable Confidence</h3>
+            <p>Deterministic scoring across reliability grades (A–E), independent corroboration, contradiction detection, and strict name-only caps.</p>
+          </div>
+          <div class="card">
+            <div class="card-tag">02 · EXPOSURE &amp; MONITORING</div>
+            <h3>A–F Scorecard &amp; HMAC Webhooks</h3>
+            <p>Grades DNSSEC, SPF/DMARC/MTA-STS, TLS, Shodan InternetDB ports/CVEs, and dispatches SSRF-safe HMAC-SHA256 webhooks on monitored changes.</p>
+          </div>
+          <div class="card">
+            <div class="card-tag">03 · LAWFUL USE &amp; PRIVACY</div>
+            <h3>Consent Gates &amp; Opt-Out Ledger</h3>
+            <p>Technical controls enforce consent records for individuals, Fernet encryption at rest, suppression lists, retention purges, and full audit logs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="production" class="section">
+      <div class="container">
+        <h2>Production Security &amp; Observability</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-tag">AUTHENTICATION &amp; ACCESS</div>
+            <h3>Immediate JWT Revocation &amp; RBAC</h3>
+            <p>Versioned JWTs (<code>token_version</code>) immediately invalidate sessions on logout, password change, role change, or admin revocation—backed by Argon2id, CSRF protection, and 4-role RBAC.</p>
+          </div>
+          <div class="card">
+            <div class="card-tag">OBSERVABILITY</div>
+            <h3>Prometheus <code>/metrics</code> &amp; Health Probes</h3>
+            <p>Native Prometheus exposition at <code>/metrics</code> (optional Bearer token gate) tracking HTTP request counts, latencies, investigation statuses, findings, cases, and webhook deliveries.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="deploy" class="section">
+      <div class="container">
+        <h2>Deploy to Production in Three Commands</h2>
+        <p class="lead">Self-hosted with Docker Compose, PostgreSQL, Redis/Celery, and automatic Caddy TLS.</p>
+        <pre class="code-block">git clone https://github.com/codesphere-u/atlas-osint.git &amp;&amp; cd atlas-osint
+./deploy/setup.sh --domain atlas.example.org --admin-email you@example.org
+sudo docker compose up -d --build &amp;&amp; sudo ./deploy/check.sh</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>ATLAS OSINT</strong> · Apache-2.0 · Built by <a href="https://github.com/codesphere-u">CodeSphere</a></div>
+      <div>
+        <a href="https://github.com/codesphere-u/atlas-osint">GitHub</a> ·
+        <a href="https://github.com/codesphere-u/atlas-osint/blob/main/docs/architecture.md">Architecture</a> ·
+        <a href="https://github.com/codesphere-u/atlas-osint/blob/main/docs/deployment.md">Deployment</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=0.3.0"></script>
+</body>
+</html>

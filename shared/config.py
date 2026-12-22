@@ -80,6 +80,12 @@ class Settings(BaseSettings):
     inline_scheduler: bool = True
     scheduler_interval_seconds: int = 60
 
+    # --- observability & change notifications ------------------------------------
+    metrics_enabled: bool = True
+    metrics_token: SecretStr | None = None
+    change_webhook_url: str | None = None
+    change_webhook_secret: SecretStr | None = None
+
     # --- AI analysis -------------------------------------------------------------
     ai_provider: Literal["none", "anthropic", "openai_compatible"] = "none"
     ai_model: str = "claude-opus-5-5"

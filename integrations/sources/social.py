@@ -36,12 +36,19 @@ class MastodonAdapter(_ProfileAdapter):
     async def collect(self, identifier: Identifier, ctx: CollectionContext) -> list[Finding]:
         out: list[Finding] = []
         errors = 0
-        instances = ctx.settings.fediverse_instances or ["mastodon.social"]
+        raw_val = identifier.value.strip().lstrip("@")
+        if "@" in raw_val:
+            acct_user, acct_host = raw_val.split("@", 1)
+            acct_user = acct_user.strip()
+            acct_host = acct_host.strip().lower()
+            instances = [acct_host] if acct_host else (ctx.settings.fediverse_instances or ["mastodon.social"])
+            query_acct = acct_user or raw_val
+        else:
+            instances = ctx.settings.fediverse_instances or ["mastodon.social"]
+            query_acct = raw_val
         for instance in instances[:5]:
             try:
-                resp = await self.fetch(
-                    ctx, f"https://{instance}/api/v1/accounts/lookup", params={"acct": identifier.value}
-                )
+                resp = await self.fetch(ctx, f"https://{instance}/api/v1/accounts/lookup", params={"acct": query_acct})
             except SourceError:
                 errors += 1
                 continue

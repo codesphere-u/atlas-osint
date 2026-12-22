@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from atlas_api import __version__
 from atlas_api.db import get_sessionmaker
+from atlas_api.metrics import METRICS
 from atlas_api.models import User
 from atlas_api.routers import admin, auth, cases, investigations, meta, privacy, sources
 from atlas_api.security import hash_password, validate_password_strength
@@ -166,6 +167,8 @@ def create_app() -> FastAPI:
         if path.startswith("/api/") and "cache-control" not in response.headers:
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Request-ID"] = rid
+        duration = time.monotonic() - start
+        METRICS.observe_http(request.method, path, response.status_code, duration)
         log.info(
             "%s %s %s",
             request.method,
@@ -173,7 +176,7 @@ def create_app() -> FastAPI:
             response.status_code,
             extra={
                 "request_id": rid,
-                "duration_ms": int((time.monotonic() - start) * 1000),
+                "duration_ms": int(duration * 1000),
                 "status": response.status_code,
             },
         )

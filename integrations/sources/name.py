@@ -454,3 +454,95 @@ class CrossrefWorksAdapter(SourceAdapter):
                 )
             )
         return out
+
+
+class ArxivPapersAdapter(SourceAdapter):
+    """arXiv preprint publications matching an exact author name via the public Atom API."""
+
+    _NS = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+
+    meta = SourceMetadata(
+        name="arxiv",
+        display_name="arXiv preprint archive",
+        description="Open-access scholarly preprints in computer science, physics, mathematics and related fields "
+        "matching an exact author name.",
+        category=SourceCategory.ACADEMIC,
+        input_types=[IdentifierType.NAME],
+        access_method=AccessMethod.PUBLIC_API,
+        homepage="https://info.arxiv.org/help/api/index.html",
+        rate_limit=RateLimit(requests=1, per_seconds=3, notes="arXiv API guideline: <=1 req / 3s"),
+        legal=LegalInfo(
+            license="CC0-1.0 (metadata)",
+            terms_url="https://info.arxiv.org/help/api/tou.html",
+            restrictions="Public scholarly metadata. Namesakes can share identical author names; "
+            "findings are never merged on name alone.",
+            contains_personal_data=True,
+        ),
+        fields=[
+            "publication_title",
+            "arxiv_id",
+            "published",
+            "categories",
+            "authors",
+            "candidate_name",
+        ],
+        freshness="updated daily",
+        reliability=Reliability.B,
+    )
+
+    async def collect(self, identifier: Identifier, ctx: CollectionContext) -> list[Finding]:
+        import defusedxml.ElementTree as DefusedET
+
+        resp = await self.fetch(
+            ctx,
+            "https://export.arxiv.org/api/query",
+            params={"search_query": f'au:"{identifier.value}"', "start": 0, "max_results": 8},
+        )
+        if not resp.ok:
+            raise SourceError(AdapterStatus.UNAVAILABLE, f"HTTP {resp.status_code}", resp.status_code)
+        try:
+            root = DefusedET.fromstring(resp.content)
+        except Exception as exc:
+            raise SourceError(AdapterStatus.ERROR, f"invalid arXiv Atom XML: {exc}") from exc
+
+        target = name_key(identifier.value)
+        out: list[Finding] = []
+        for entry in root.findall("atom:entry", self._NS):
+            entry_id = (entry.findtext("atom:id", default="", namespaces=self._NS) or "").strip()
+            title = " ".join((entry.findtext("atom:title", default="", namespaces=self._NS) or "").split())
+            published = (entry.findtext("atom:published", default="", namespaces=self._NS) or "").strip() or None
+            if not entry_id or not title:
+                continue
+            authors = [
+                " ".join((a.findtext("atom:name", default="", namespaces=self._NS) or "").split())
+                for a in entry.findall("atom:author", self._NS)
+            ]
+            matched_author = next((a for a in authors if name_key(a) == target), None)
+            if not matched_author:
+                continue
+            arxiv_id = entry_id.rsplit("/", 1)[-1]
+            categories = [c.attrib["term"] for c in entry.findall("atom:category", self._NS) if c.attrib.get("term")]
+            out.append(
+                self.finding(
+                    module="name",
+                    subject=identifier,
+                    finding_type="publication",
+                    title=title,
+                    description=f"arXiv preprint {arxiv_id} listing '{matched_author}' among {len(authors)} author(s).",
+                    url=entry_id,
+                    attributes={
+                        "publication_title": title,
+                        "arxiv_id": arxiv_id,
+                        "published": published,
+                        "categories": categories[:6],
+                        "authors": authors[:10],
+                        "candidate_name": matched_author,
+                    },
+                    match_type=MatchType.EXACT,
+                    published_at=parse_datetime(published),
+                    entity_hint=f"publication:arxiv:{arxiv_id}",
+                    entity_kind="publication",
+                    claim_key=f"publication.arxiv:{arxiv_id}={target}",
+                )
+            )
+        return out

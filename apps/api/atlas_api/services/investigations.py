@@ -512,6 +512,22 @@ def execute_investigation(investigation_id: str) -> None:
             target_id=inv.id,
             details={"findings": len(processed.findings), "sources": processed.coverage.get("sources_consulted")},
         )
+        if inv.run_count > 1 and (changes["added_count"] > 0 or changes["removed_count"] > 0):
+            from atlas_api.services.webhooks import build_change_payload, dispatch_change_webhook
+
+            dispatch_change_webhook(
+                settings,
+                build_change_payload(
+                    investigation_id=inv.id,
+                    title=inv.title,
+                    subject_type=inv.subject_type,
+                    tlp=inv.tlp,
+                    changes=changes,
+                    posture_grade=inv.posture_grade,
+                    risk_level=inv.risk_level,
+                    finished_at=finished.isoformat(),
+                ),
+            )
     except Exception as exc:
         log.exception("investigation %s failed", investigation_id)
         db.rollback()

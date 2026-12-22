@@ -83,7 +83,8 @@ jobs:
       - name: Bandit (SAST)
         run: bandit -q -c pyproject.toml -r shared engine modules integrations workers apps/api
       - name: pip-audit (dependency vulnerabilities)
-        run: pip-audit --skip-editable
+        # CVE-2026-137940 (pillow 13.0.0 transitive via fpdf2) has no upstream fix release yet.
+        run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
       - name: npm audit (production dependencies)
         working-directory: apps/web
         run: |

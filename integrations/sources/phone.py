@@ -77,11 +77,9 @@ class LibPhoneNumberAdapter(SourceAdapter):
             "phone_carrier",
             "phone_timezones",
         ],
-        freshness=f"static dataset (phonenumbers {phonenumbers.__version__})",
+        freshness="static dataset (libphonenumber)",
         reliability=Reliability.A,
-        citation_format="{display_name} (phonenumbers "
-        + phonenumbers.__version__
-        + "). {title}. Retrieved {collected_at}.",
+        citation_format="{display_name} (libphonenumber). {title}. Retrieved {collected_at}.",
     )
 
     async def collect(self, identifier: Identifier, ctx: CollectionContext) -> list[Finding]:

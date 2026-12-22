@@ -72,6 +72,8 @@ def get_principal(request: Request, db: Session = Depends(get_db)) -> Principal:
         except jwt.PyJWTError as exc:
             raise _unauthorized("invalid or expired token") from exc
         user = db.get(User, payload["sub"])
+        if user and payload.get("tv", 1) != user.token_version:
+            raise _unauthorized("token revoked")
     if not user or not user.is_active:
         raise _unauthorized("account disabled")
     request.state.user_id = user.id

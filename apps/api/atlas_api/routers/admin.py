@@ -70,9 +70,13 @@ def update_user(
         raise HTTPException(status_code=404, detail="not found")
     if u.id == principal.id and (body.role not in (None, "admin") or body.is_active is False):
         raise HTTPException(status_code=409, detail="you cannot demote or disable yourself")
-    if body.role:
+    revoke = False
+    if body.role and body.role != u.role:
         u.role = body.role
+        revoke = True
     if body.is_active is not None:
+        if not body.is_active and u.is_active:
+            revoke = True
         u.is_active = body.is_active
     if body.password:
         try:
@@ -80,6 +84,9 @@ def update_user(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         u.password_hash = hash_password(body.password)
+        revoke = True
+    if revoke:
+        u.token_version += 1
     db.commit()
     audit(
         db,
@@ -91,6 +98,28 @@ def update_user(
         details=body.model_dump(exclude_none=True, exclude={"password"}) | {"password_changed": bool(body.password)},
     )
     return user_out(u)
+
+
+@router.post("/users/{user_id}/revoke-tokens", status_code=204)
+def admin_revoke_tokens(
+    user_id: str,
+    request: Request,
+    principal: Principal = Depends(require(Permission.USER_MANAGE)),
+    db: Session = Depends(get_db),
+) -> None:
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(status_code=404, detail="not found")
+    u.token_version += 1
+    db.commit()
+    audit(
+        db,
+        actor_id=principal.id,
+        action="user.revoke_tokens",
+        target_type="user",
+        target_id=u.id,
+        ip=client_ip(request),
+    )
 
 
 @router.get("/audit")

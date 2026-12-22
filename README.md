@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/codesphere-u/atlas-osint/actions/workflows/ci.yml/badge.svg)](https://github.com/codesphere-u/atlas-osint/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/codesphere-u/atlas-osint/actions/workflows/codeql.yml/badge.svg)](https://github.com/codesphere-u/atlas-osint/actions/workflows/codeql.yml)
+[![Website](https://img.shields.io/badge/Website-Live-3b82f6.svg)](https://codesphere-u.github.io/atlas-osint/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
@@ -11,7 +12,7 @@
 
 ATLAS OSINT is a self-hosted intelligence platform for **lawful, authorised** open-source investigations. Give it a
 public identifier – a domain, IP, email address, phone number, handle, person or organisation name, or a public
-document – and it queries **40 legitimate sources**, correlates what they say into an entity graph, scores every
+document – and it queries **41 legitimate sources**, correlates what they say into an entity graph, scores every
 finding with explainable rules, grades the target's external exposure, highlights risk, tracks change over time and
 produces reports you can hand to a client or load into OpenCTI or MISP.
 

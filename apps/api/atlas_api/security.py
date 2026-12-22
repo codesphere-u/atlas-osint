@@ -114,13 +114,16 @@ def verify_password(password: str, hashed: str) -> bool:
 DUMMY_HASH = _hasher.hash("timing-equaliser-not-a-real-password")
 
 
-def create_access_token(user_id: str, role: str, ttl_minutes: int | None = None) -> tuple[str, int]:
+def create_access_token(
+    user_id: str, role: str, ttl_minutes: int | None = None, token_version: int = 1
+) -> tuple[str, int]:
     settings = get_settings()
     ttl = ttl_minutes or settings.access_token_ttl_minutes
     now = utcnow()
     payload = {
         "sub": user_id,
         "role": role,
+        "tv": token_version,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=ttl)).timestamp()),
         "jti": secrets.token_hex(8),
